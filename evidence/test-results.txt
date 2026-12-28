@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: six workshops and forty seats
+ok 1 - six workshops and forty seats
+  ---
+  duration_ms: 0.918392
+  type: 'test'
+  ...
+# Subtest: category and search combine
+ok 2 - category and search combine
+  ---
+  duration_ms: 0.737211
+  type: 'test'
+  ...
+# Subtest: search is case insensitive
+ok 3 - search is case insensitive
+  ---
+  duration_ms: 0.116524
+  type: 'test'
+  ...
+# Subtest: reserve decreases available seat and prevents duplicate
+ok 4 - reserve decreases available seat and prevents duplicate
+  ---
+  duration_ms: 0.155793
+  type: 'test'
+  ...
+# Subtest: sold out and unknown cannot be reserved
+ok 5 - sold out and unknown cannot be reserved
+  ---
+  duration_ms: 0.158397
+  type: 'test'
+  ...
+# Subtest: cancel restores seat
+ok 6 - cancel restores seat
+  ---
+  duration_ms: 0.125568
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69.475745
