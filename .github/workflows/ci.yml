@@ -1,0 +1,98 @@
+
+name: SkillSpace CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Test, Validate and Package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run application tests
+        run: node --test tests/workshops.test.js
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.17.0'
+
+      - name: Terraform formatting check
+        working-directory: terraform
+        run: terraform fmt -check -recursive
+
+      - name: Terraform initialization
+        working-directory: terraform
+        run: terraform init -backend=false -lockfile=readonly
+
+      - name: Terraform validation
+        working-directory: terraform
+        run: terraform validate
+
+      - name: Build application package
+        run: bash scripts/build.sh
+
+      - name: Verify artifact checksum
+        working-directory: dist
+        run: sha256sum -c skillspace.zip.sha256
+
+      - name: Verify application metadata
+        run: |
+          unzip -p dist/skillspace.zip version.json
+          unzip -p dist/skillspace.zip health.json
+
+          python3 - <<'PY'
+          import json
+          import os
+          import zipfile
+
+          with zipfile.ZipFile("dist/skillspace.zip") as z:
+              version = json.loads(z.read("version.json"))
+              health = json.loads(z.read("health.json"))
+
+              assert version["build"] == os.environ["GITHUB_SHA"]
+              assert health["status"] == "ok"
+              assert health["service"] == "skillspace"
+
+              required = {
+                  "index.html",
+                  "styles.css",
+                  "app.js",
+                  "workshops.js",
+                  "version.json",
+                  "health.json"
+              }
+
+              assert required == set(z.namelist())
+
+          print("Application metadata verified")
+          PY
+
+      - name: Upload deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skillspace-${{ github.sha }}
+          path: |
+            dist/skillspace.zip
+            dist/skillspace.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
