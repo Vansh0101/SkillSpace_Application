@@ -1,12 +1,15 @@
 
 # Terraform
-**/.terraform/*
+**/.terraform/
 *.tfstate
 *.tfstate.*
 *.tfplan
 *.tfvars
+*.tfvars.json
+*.tfbackend
 !*.tfvars.example
-.terraform.lock.hcl
+!*.tfbackend.example
+crash.log
 
 # Secrets and credentials
 .env
@@ -18,7 +21,7 @@
 credentials
 secrets/
 
-# SSH
+# SSH private keys
 id_rsa
 id_ed25519
 
@@ -36,3 +39,9 @@ Thumbs.db
 # Temporary files
 tmp/
 temp/
+
+# Generated artifacts
+/dist/
+
+# Local evidence
+/evidence/
