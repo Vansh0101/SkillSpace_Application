@@ -96,3 +96,111 @@ jobs:
             dist/skillspace.zip.sha256
           if-no-files-found: error
           retention-days: 30
+
+  deploy:
+    name: Deploy to Azure VM
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      id-token: write
+
+    concurrency:
+      group: skillspace-deployment
+      cancel-in-progress: false
+
+    env:
+      STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+      CONTAINER: ${{ vars.AZURE_STORAGE_CONTAINER }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      VM_NAME: ${{ vars.AZURE_VM_NAME }}
+      VM_IDENTITY_CLIENT_ID: ${{ vars.VM_IDENTITY_CLIENT_ID }}
+
+    steps:
+      - name: Checkout deployment script
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download CI artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: skillspace-${{ github.sha }}
+          path: dist
+
+      - name: Verify downloaded artifact
+        working-directory: dist
+        run: sha256sum -c skillspace.zip.sha256
+
+      - name: Login to Azure using OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Upload artifact to Azure Blob Storage
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          CHECK_DIR="$(mktemp -d)"
+          trap 'rm -rf "$CHECK_DIR"' EXIT
+
+          for FILE in skillspace.zip skillspace.zip.sha256; do
+            EXISTS=$(az storage blob exists \
+              --account-name "$STORAGE_ACCOUNT" \
+              --container-name "$CONTAINER" \
+              --name "$GITHUB_SHA/$FILE" \
+              --auth-mode login \
+              --query exists \
+              --output tsv)
+
+            if [[ "$EXISTS" == "true" ]]; then
+              az storage blob download \
+                --account-name "$STORAGE_ACCOUNT" \
+                --container-name "$CONTAINER" \
+                --name "$GITHUB_SHA/$FILE" \
+                --file "$CHECK_DIR/$FILE" \
+                --auth-mode login \
+                --output none
+
+              cmp "dist/$FILE" "$CHECK_DIR/$FILE"
+              echo "Existing artifact verified: $FILE"
+            else
+              az storage blob upload \
+                --account-name "$STORAGE_ACCOUNT" \
+                --container-name "$CONTAINER" \
+                --name "$GITHUB_SHA/$FILE" \
+                --file "dist/$FILE" \
+                --auth-mode login \
+                --overwrite false \
+                --output none
+            fi
+          done
+
+      - name: Deploy application on Azure VM
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          az vm run-command invoke \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$VM_NAME" \
+            --command-id RunShellScript \
+            --scripts @scripts/deploy.sh \
+            --parameters \
+              "$STORAGE_ACCOUNT" \
+              "$CONTAINER" \
+              "$GITHUB_SHA" \
+              "$VM_IDENTITY_CLIENT_ID" \
+            --query "value[].message" \
+            --output tsv | tee deployment-result.txt
+
+          grep -Fx "DEPLOYMENT_SUCCESS build=$GITHUB_SHA" deployment-result.txt
+
+      - name: Deployment completed
+        run: echo "Successfully deployed build $GITHUB_SHA"

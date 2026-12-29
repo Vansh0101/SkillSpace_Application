@@ -38,7 +38,10 @@ rm -f dist/skillspace.zip dist/skillspace.zip.sha256
 
 (
     cd "$BUILD_DIR"
-    zip -qr "$PROJECT_DIR/dist/skillspace.zip" .
+    export TZ=UTC
+    find . -type f -exec touch -t 202001010000 {} +
+    zip -X -q "$PROJECT_DIR/dist/skillspace.zip" \
+        app.js health.json index.html styles.css version.json workshops.js
 )
 
 (
