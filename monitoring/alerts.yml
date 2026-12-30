@@ -1,0 +1,44 @@
+
+groups:
+  - name: skillspace-alerts
+
+    rules:
+      # Application unavailable for one minute
+      - alert: SkillSpaceApplicationDown
+        expr: probe_success{job="skillspace"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "SkillSpace application is down"
+          description: "Application health probe has failed for at least one minute."
+
+      # Prometheus unable to scrape a target
+      - alert: MonitoringTargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Monitoring target is down"
+          description: "Prometheus cannot scrape {{ $labels.job }} at {{ $labels.instance }}."
+
+      # Application probe metrics missing
+      - alert: SkillSpaceMetricsMissing
+        expr: absent(probe_success{job="skillspace"})
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "SkillSpace metrics are missing"
+          description: "Application probe metrics have been unavailable for at least one minute."
+
+      # Node Exporter metrics missing
+      - alert: NodeMetricsMissing
+        expr: absent(node_memory_MemTotal_bytes{job="node"})
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Node Exporter metrics are missing"
+          description: "VM monitoring target metrics are unavailable."
