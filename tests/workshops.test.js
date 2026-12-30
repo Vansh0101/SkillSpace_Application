@@ -52,3 +52,45 @@ test("cancel restores seat", () => {
     12
   );
 });
+
+test("V2 availability filter is off by default", () => {
+  const items = filterWorkshops(workshops, "", "");
+  assert.equal(items.length, 6);
+  assert.ok(items.some(w => w.id === "W105"));
+});
+
+test("V2 availability filter hides sold-out workshops", () => {
+  const items = filterWorkshops(workshops, "", "", true);
+  assert.equal(items.length, 5);
+  assert.ok(!items.some(w => w.id === "W105"));
+});
+
+test("V2 availability combines with category and search", () => {
+  const items = filterWorkshops(
+    workshops, "Technology", "azure", true
+  );
+  assert.deepEqual(items.map(w => w.id), ["W101"]);
+});
+
+test("V2 sold-out search returns no matches when enabled", () => {
+  const items = filterWorkshops(
+    workshops, "Career", "Portfolio", true
+  );
+  assert.deepEqual(items, []);
+});
+
+test("V2 availability respects current reservations", () => {
+  const sample = [
+    { id: "TEST", title: "Demo", category: "Technology", capacity: 1 }
+  ];
+
+  assert.equal(
+    filterWorkshops(sample, "", "", true, []).length,
+    1
+  );
+
+  assert.equal(
+    filterWorkshops(sample, "", "", true, ["TEST"]).length,
+    0
+  );
+});

@@ -59,12 +59,19 @@
     );
   }
 
-  function filterWorkshops(items, category, query) {
+  function filterWorkshops(
+    items,
+    category,
+    query,
+    availableOnly = false,
+    reservations = []
+  ) {
     const q = query.trim().toLowerCase();
 
     return items.filter(w =>
       (!category || w.category === category) &&
-      w.title.toLowerCase().includes(q)
+      w.title.toLowerCase().includes(q) &&
+      (!availableOnly || remaining(w, reservations) > 0)
     );
   }
 
