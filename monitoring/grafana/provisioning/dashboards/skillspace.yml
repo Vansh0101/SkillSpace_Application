@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: SkillSpace
+    orgId: 1
+    folder: SkillSpace
+    type: file
+    disableDeletion: true
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards/skillspace
