@@ -94,3 +94,7 @@ test("V2 availability respects current reservations", () => {
     0
   );
 });
+
+test("Intentional CI failure demonstration", () => {
+  assert.equal(1, 2);
+});
