@@ -50,8 +50,14 @@ function render() {
   const items = filterWorkshops(
     workshops,
     el("category").value,
-    el("search").value
+    el("search").value,
+    el("available-only").checked,
+    reservations
   );
+
+  el("visible-count").textContent =
+    items.length + " of " + workshops.length +
+    " workshops visible";
 
   el("workshops").replaceChildren();
 
@@ -117,6 +123,7 @@ function render() {
 
 el("category").addEventListener("change", render);
 el("search").addEventListener("input", render);
+el("available-only").addEventListener("change", render);
 
 el("reset").addEventListener("click", () => {
   reservations = [];
